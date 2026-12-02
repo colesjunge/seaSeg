@@ -1,0 +1,27 @@
+# Runs automatically on `git commit` after `uv run pre-commit install`.
+# Run on everything manually with: uv run pre-commit run --all-files
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-added-large-files   # blocks accidental commits of images, checkpoints, etc.
+        args: ["--maxkb=1000"]
+      - id: check-yaml                # configs/ must parse
+      - id: check-toml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: check-merge-conflict
+
+  # ruff runs from the project env (uv.lock), so the version always matches `uv run ruff`.
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check --fix
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        types: [python]
