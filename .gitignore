@@ -1,0 +1,44 @@
+# --- Data (never committed; only the README describing it) ---
+data/*
+!data/README.md
+
+# --- Model artifacts ---
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.mlpackage/
+*.mlmodel
+
+# --- Experiment tracking / run outputs ---
+runs/
+mlruns/
+outputs/
+cache/
+
+# --- Private planning docs ---
+CLAUDE.md
+planning_docs/
+.claude/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+build/
+dist/
+
+# --- OS / editor ---
+.DS_Store
+.vscode/
+.idea/
+
+# --- Secrets ---
+.env
+*.env
