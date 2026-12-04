@@ -1,0 +1,23 @@
+# Dataset locations and label conventions. Every script builds paths from these values with pathlib.
+# Paths are relative to data_root; data_root is relative to the repo root.
+
+data_root: data/raw
+
+lars:
+  images_dir: LaRS/lars_v1.0.0_images            # <split>/images/*.jpg + <split>/image_list.txt
+  annotations_dir: LaRS/lars_v1.0.0_annotations  # <split>/semantic_masks/*.png, panoptic_*, image_annotations.json
+  sequences_dir: LaRS/lars_v1.0.0_images_seq     # <split>/images_seq/*.jpg  (Stage 6+ only)
+  image_ext: .jpg
+  mask_ext: .png
+  splits: [train, val, test]
+  labeled_splits: [train, val]                   # test labels are withheld (evaluation server)
+  expected_counts: {train: 2605, val: 198, test: 1203}
+  mask_values:
+    obstacle: 0
+    water: 1
+    sky: 2
+    ignore: 255
+
+mods:
+  root: mods                                     # sequences/<seq>/frames/*{L,R}.jpg, mods.json
+  # Held-out test only. Never train or tune on it.
