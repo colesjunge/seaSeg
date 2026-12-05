@@ -1,5 +1,7 @@
 # SeaSeg: Maritime Obstacle Segmentation for Unmanned Surface Vehicles
 
+![CI](https://github.com/colesjunge/seaSeg/actions/workflows/ci.yml/badge.svg)
+
 This project is oriented around training a semantic segmentation network that labels every pixel of an image produced from a boat-mounted camera as **water**, **sky**, or **obstacle**. This allows an autonomous boat to navigate its surroudnings safely.
 
 
