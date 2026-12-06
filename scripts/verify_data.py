@@ -8,7 +8,7 @@ from seaseg.data.verify import (
     load_data_config,
     read_image_list,
 )
-from seaseg.paths import PROJECT_ROOT
+from seaseg.paths import resolve_path
 
 
 def main() -> int:
@@ -34,7 +34,7 @@ def main() -> int:
 
     allowed = {value for value in config["lars"]["mask_values"].values()}
 
-    data_dir = PROJECT_ROOT / data_root
+    data_dir = resolve_path(data_root)
 
     # Set up summary dict
     summary = {split: {} for split in splits}

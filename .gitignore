@@ -17,6 +17,9 @@ mlruns/
 outputs/
 cache/
 
+# --- Figures containing real LaRS/MODS pixels (overlays, galleries, GIFs): local only, never published ---
+results/local/
+
 # --- Private planning docs ---
 CLAUDE.md
 planning_docs/

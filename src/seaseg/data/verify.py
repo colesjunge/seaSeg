@@ -5,7 +5,7 @@ import numpy as np
 import yaml
 from PIL import Image
 
-from seaseg.paths import PROJECT_ROOT
+from seaseg.paths import resolve_path
 
 
 def load_data_config(config_path: Path) -> dict:
@@ -14,10 +14,7 @@ def load_data_config(config_path: Path) -> dict:
     Out: config_dict, nested dict from YAML
     """
 
-    config_path = Path(config_path)
-
-    if not config_path.is_absolute():
-        config_path = PROJECT_ROOT / config_path
+    config_path = resolve_path(config_path)
 
     with config_path.open("r") as file:
         config_dict = yaml.safe_load(file)
@@ -36,6 +33,8 @@ def read_image_list(list_path: Path) -> list[str]:
     In: list_path, path to <split>/image_list.txt
     Out: stems, N file stems (e.g. "yt028_01_00030")
     """
+
+    list_path = resolve_path(list_path)
 
     with list_path.open("r") as file:
         stems = [line.strip() for line in file if line.strip()]
@@ -62,6 +61,11 @@ def check_pairs(
     Out: missing_pairs, {"missing_images": [...], "missing_masks": [...]}
     """
 
+    images_dir = resolve_path(images_dir)
+
+    if masks_dir is not None:
+        masks_dir = resolve_path(masks_dir)
+
     missing_images = []
     missing_masks = []
 
@@ -71,7 +75,7 @@ def check_pairs(
         if not image_path.is_file():
             missing_images.append(stem)
 
-        # Check is masks_dir not None (only occurs for test split)
+        # Check if masks_dir not None (only occurs for test split)
         if masks_dir is not None:
             mask_path = masks_dir / f"{stem}{mask_ext}"
 
@@ -90,6 +94,8 @@ def check_mask_values(mask_paths: list[Path], allowed: set[int]) -> dict[str, se
     invalid_masks = {}
 
     for mask_path in mask_paths:
+        mask_path = resolve_path(mask_path)
+
         with Image.open(mask_path) as img:
             mask = np.array(img)
 
@@ -114,6 +120,8 @@ def check_mask_format(mask_paths: list[Path]) -> dict[str, str]:
     invalid_masks = {}
 
     for mask_path in mask_paths:
+        mask_path = resolve_path(mask_path)
+
         with Image.open(mask_path) as img:
             mask = np.array(img)
 
@@ -121,7 +129,7 @@ def check_mask_format(mask_paths: list[Path]) -> dict[str, str]:
         if mask.ndim != 2:
             invalid_masks[mask_path.name] = f"Expected 2-D mask, got {mask.ndim}-D"
 
-        # Check is mask dtype is uint8
+        # Check if mask dtype is uint8
         elif mask.dtype != np.uint8:
             invalid_masks[mask_path.name] = f"Expected uint8, got {mask.dtype}"
 
