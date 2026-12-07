@@ -594,6 +594,7 @@ def main() -> int:
 
     with open(out_dir / "summary.json", "w") as f:
         json.dump(summary, f, indent=2)
+        f.write("\n")
 
     return 0
 
