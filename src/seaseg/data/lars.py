@@ -121,8 +121,22 @@ def load_panoptic_segments(json_path: Path) -> pd.DataFrame:
 def sequence_id(stem: str) -> str:
     """Grouping key for cluster bootstrap and for any train/tune split
     In: stem (str)
-    Out:  which clip the frame belongs to
+    Out: which clip the frame belongs to
     """
 
     # If stem has no frame number, return stem unchanged
     return re.sub(r"_\d+$", "", stem)
+
+
+def source_name(stem: str) -> str:
+    """Extracts the original dataset name from an image stem
+    In: stem, e.g. "yt028_01_00030"
+    Out: "yt" (the leading run of letters)
+    """
+
+    match = re.match(r"[A-Za-z]+", stem)
+
+    if match is None:
+        raise ValueError("stem must begin with at least one letter")
+
+    return match.group()

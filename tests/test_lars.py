@@ -7,6 +7,7 @@ from seaseg.data.lars import (
     load_image_attributes,
     load_panoptic_segments,
     sequence_id,
+    source_name,
 )
 
 
@@ -252,3 +253,27 @@ def test_sequence_id(stem, expected):
     """Assert sequence ID removes the trailing frame number"""
 
     assert sequence_id(stem) == expected
+
+
+# Create list of (stem, expected) pairs
+@pytest.mark.parametrize(
+    "stem, expected",
+    [
+        ("yt028_01_00030", "yt"),
+        ("mastr_0001_00009", "mastr"),
+        ("inhouse_seq_01_00049", "inhouse"),
+        ("davimar_00001", "davimar"),
+        ("mit_00001", "mit"),
+        ("orca_usv_inland_N03_3_00012", "orca"),
+        ("smd_seq01_00050", "smd"),
+    ],
+)
+def test_source_name(stem, expected):
+    """Assert only source name remains"""
+    assert source_name(stem) == expected
+
+
+def test_source_name_rejects_stem_without_leading_letters():
+    """Assert stems that begin with numbers raise ValueError"""
+    with pytest.raises(ValueError):
+        source_name("123_abc")
