@@ -1,0 +1,35 @@
+{
+  "commit": "cc33615bd6897a85fef4c762d2abc829dc8aaddf",
+  "dirty": false,
+  "overlay_seed": 42,
+  "image_counts": {
+    "test": 1203,
+    "train": 2605,
+    "val": 198
+  },
+  "n_thing_segments": {
+    "train": 9321,
+    "val": 1107
+  },
+  "val_clips": 77,
+  "val_class_shares": {
+    "obstacle": 0.2415820934230455,
+    "water": 0.5003614426123916,
+    "sky": 0.2580564639645629
+  },
+  "val_obstacles_fraction_below_64": 0.43812104787714545,
+  "val_reportable_conditions": [
+    "scene_type: sea_like",
+    "scene_type: river_like",
+    "lighting: day_like",
+    "reflections: moderate",
+    "reflections: none",
+    "reflections: heavy",
+    "waves: moderate",
+    "waves: still",
+    "extra_dark: True",
+    "glitter: True",
+    "wakes: True",
+    "fog: True"
+  ]
+}

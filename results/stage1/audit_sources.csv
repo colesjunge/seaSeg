@@ -1,0 +1,11 @@
+,n_images,n_images,n_images,n_clips,n_clips,n_clips
+split,test,train,val,test,train,val
+source,,,,,,
+davimar,137,140,15,32,34,5
+inhouse,448,542,72,184,212,27
+mastr,0,1323,0,0,1323,0
+mit,58,54,10,15,17,3
+orca,127,64,20,17,8,4
+smd,35,49,15,13,14,5
+yt,398,433,66,179,184,33
+total,1203,2605,198,440,1792,77
