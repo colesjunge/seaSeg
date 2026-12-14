@@ -1,6 +1,5 @@
 import json
 import math
-import subprocess
 import sys
 from pathlib import Path
 
@@ -9,95 +8,12 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 
-from seaseg.data.lars import load_image_attributes, load_panoptic_segments, sequence_id, source_name
-from seaseg.data.stats import class_pixel_counts, image_sizes
-from seaseg.data.verify import load_data_config, read_image_list
-from seaseg.paths import PROJECT_ROOT, resolve_path
+from seaseg.data.lars import build_image_table, load_panoptic_segments
+from seaseg.data.stats import class_pixel_counts
+from seaseg.data.verify import load_data_config
+from seaseg.paths import resolve_path
+from seaseg.utils.provenance import get_git_provenance
 from seaseg.viz import PALETTE, overlay
-
-
-def get_git_provenance() -> dict:
-    """Return the current commit and whether the code working tree is dirty"""
-
-    commit_hash = subprocess.run(
-        ["git", "rev-parse", "HEAD"],
-        cwd=PROJECT_ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.strip()
-
-    git_status = subprocess.run(
-        ["git", "status", "--porcelain", "--", ".", ":!results"],
-        cwd=PROJECT_ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout
-
-    return {"commit": commit_hash, "dirty": bool(git_status.strip())}
-
-
-def build_image_table(config: dict, split: str) -> pd.DataFrame:
-    """Joins image_sizes and load_image_attributes on stem and adds source/sequence columns
-    In: config, data config;
-        split, "train", "val", or "test"
-    Out: images, one row per image: stem, split, source, sequence, width, height, image_path, mask_path
-          + all attribute columns
-    """
-
-    # Load config variables
-    data_root = config["data_root"]
-    images_dir = config["lars"]["images_dir"]
-    annotations_dir = config["lars"]["annotations_dir"]
-    image_ext = config["lars"]["image_ext"]
-    mask_ext = config["lars"]["mask_ext"]
-    labeled_splits = config["lars"]["labeled_splits"]
-
-    data_dir = resolve_path(data_root)
-
-    # Get official stem list
-    list_path = data_dir / images_dir / split / "image_list.txt"
-    stems = read_image_list(list_path)
-
-    # Get images/, image_annotations.json, semantic_masks/ paths
-    split_images_dir = data_dir / images_dir / split / "images"
-    split_image_annotations = data_dir / annotations_dir / split / "image_annotations.json"
-    split_masks_dir = data_dir / annotations_dir / split / "semantic_masks"
-
-    # Get image and mask paths
-    image_paths = [split_images_dir / f"{stem}{image_ext}" for stem in stems]
-
-    if split in labeled_splits:
-        mask_paths = [split_masks_dir / f"{stem}{mask_ext}" for stem in stems]
-    else:
-        mask_paths = [None] * len(stems)
-
-    # Get sizes and attributes tables
-    sizes = image_sizes(image_paths)
-    attributes = load_image_attributes(split_image_annotations)
-
-    # Attach paths to their corresponding stems before merging
-    sizes["image_path"] = image_paths
-    sizes["mask_path"] = mask_paths
-
-    # Merge sizes and attributes on stem to create images
-    images = pd.merge(sizes, attributes, on="stem", how="left", validate="one_to_one", indicator=True)
-
-    if len(images) != len(stems):
-        raise ValueError("Merge changed the number of images")
-
-    if (images["_merge"] != "both").any():
-        raise ValueError("Some images have no matching attributes")
-
-    images = images.drop(columns="_merge")
-
-    # Add split, source, sequence columns
-    images["split"] = split
-    images["source"] = images["stem"].map(source_name)
-    images["sequence"] = images["stem"].map(sequence_id)
-
-    return images
 
 
 def audit_class_frequencies(images: pd.DataFrame, out_dir: Path) -> pd.DataFrame:

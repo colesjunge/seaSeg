@@ -18,6 +18,12 @@ lars:
     sky: 2
     ignore: 255
 
+split:
+  # Train/tune split (val-bias protocol, option A). Tune = model selection only; LaRS val = reporting only.
+  frac: 0.15                    # fraction of NON-MaSTr train images held out for tune (stratified per source)
+  seed: 42
+  out_dir: configs/splits       # relative to the REPO ROOT (not data_root); train_stems.txt + tune_stems.txt (stem lists only — committable, no pixels)
+
 mods:
   root: mods                                     # sequences/<seq>/frames/*{L,R}.jpg, mods.json
   # Held-out test only. Never train or tune on it.
