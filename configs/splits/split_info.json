@@ -1,0 +1,47 @@
+{
+  "frac": 0.15,
+  "seed": 42,
+  "git": {
+    "commit": "8e720217ded1d842cc9791c6aca52e7f7e74c7fa",
+    "dirty": false
+  },
+  "total_train_images": 2407,
+  "total_tune_images": 198,
+  "sources": {
+    "davimar": {
+      "train_images": 119,
+      "tune_images": 21,
+      "tune_videos": 5
+    },
+    "inhouse": {
+      "train_images": 460,
+      "tune_images": 82,
+      "tune_videos": 30
+    },
+    "mastr": {
+      "train_images": 1323,
+      "tune_images": 0,
+      "tune_videos": 0
+    },
+    "mit": {
+      "train_images": 43,
+      "tune_images": 11,
+      "tune_videos": 3
+    },
+    "orca": {
+      "train_images": 52,
+      "tune_images": 12,
+      "tune_videos": 1
+    },
+    "smd": {
+      "train_images": 42,
+      "tune_images": 7,
+      "tune_videos": 2
+    },
+    "yt": {
+      "train_images": 368,
+      "tune_images": 65,
+      "tune_videos": 14
+    }
+  }
+}
