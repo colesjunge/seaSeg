@@ -2,7 +2,7 @@
 
 ![CI](https://github.com/colesjunge/seaSeg/actions/workflows/ci.yml/badge.svg)
 
-This project is oriented around training a semantic segmentation network that labels every pixel of an image produced from a boat-mounted camera as **water**, **sky**, or **obstacle**. This allows an autonomous boat to navigate its surroudnings safely.
+This project is oriented around training a semantic segmentation network that labels every pixel of an image produced from a boat-mounted camera as **water**, **sky**, or **obstacle**. This allows an autonomous boat to navigate its surroundings safely.
 
 
 ## Motivation
@@ -27,7 +27,7 @@ device. The following holds for this project:
 
 ### Quickstart
 ```bash
-git clone <repo-url> && cd <repo>
+git clone https://github.com/colesjunge/seaSeg.git && cd seaSeg
 uv sync # requires uv: https://docs.astral.sh/uv/
 # download LaRS and place it as described in data/README.md
 uv run python scripts/verify_data.py

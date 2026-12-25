@@ -1,5 +1,6 @@
 # Dataset locations and label conventions. Every script builds paths from these values with pathlib.
-# Paths are relative to data_root; data_root is relative to the repo root.
+# data_root is relative to the repo root; paths under lars/ and mods/ are relative to data_root.
+# split.out_dir and cache.root are relative to the REPO ROOT (they are outputs, not raw data).
 
 data_root: data/raw
 
@@ -24,6 +25,14 @@ split:
   seed: 42
   out_dir: configs/splits       # relative to the REPO ROOT (not data_root); train_stems.txt + tune_stems.txt (stem lists only — committable, no pixels)
 
+cache:
+  # Resized copies of LaRS train + val (real pixels: gitignored, never committed or uploaded).
+  # Layout: <root>/<split>/images/<stem>.png, <root>/<split>/masks/<stem>.png, <root>/<split>/cache_info.json
+  # Organized by OFFICIAL split: train and tune stems both live under train/ (configs/splits picks between them).
+  root: cache                   # relative to the REPO ROOT (not data_root)
+  size: [384, 768]              # (H, W) — model input size; resize_pair takes (H, W)
+  splits: [train, val]          # labeled splits only; test has no masks
+
 mods:
-  root: mods                                     # sequences/<seq>/frames/*{L,R}.jpg, mods.json
+  root: mods                                    # sequences/<seq>/frames/*{L,R}.jpg, mods.json
   # Held-out test only. Never train or tune on it.
