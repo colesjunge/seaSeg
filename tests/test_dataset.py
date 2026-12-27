@@ -1,9 +1,6 @@
-from pathlib import Path
-
 import numpy as np
 import pytest
 import torch
-from PIL import Image
 from torch.utils.data import DataLoader
 
 from seaseg.data.dataset import LarsDataset
@@ -12,65 +9,25 @@ from seaseg.data.transforms import normalize
 H, W = 8, 16
 
 
-def _make_cache(
-    tmp_path: Path,
-    stems: list[str],
-    size: tuple[int, int] = (H, W),
-) -> tuple[Path, dict[str, tuple[np.ndarray, np.ndarray]]]:
-    """Create a temporary cache and return the original image/mask pairs"""
-    height, width = size
-
-    split_dir = tmp_path
-    image_dir = split_dir / "images"
-    mask_dir = split_dir / "masks"
-
-    image_dir.mkdir(parents=True, exist_ok=True)
-    mask_dir.mkdir(parents=True, exist_ok=True)
-
-    expected = {}
-
-    for i, stem in enumerate(stems):
-        image = np.zeros((height, width, 3), dtype=np.uint8)
-
-        image[:, : width // 2] = [20 + i, 40, 60]
-        image[:, width // 2 :] = [180, 200 + i, 220]
-        image[1:3, 2:5] = [255, 0, 0]
-
-        mask = np.zeros((height, width), dtype=np.uint8)
-        mask[:, width // 2 :] = 1
-
-        mask[1, 2] = 255
-        mask[3, 5] = 255
-        mask[6, width - 3] = 255
-
-        Image.fromarray(image, mode="RGB").save(image_dir / f"{stem}.png")
-        Image.fromarray(mask, mode="L").save(mask_dir / f"{stem}.png")
-
-        # Keep references to the exact arrays written to disk
-        expected[stem] = (image, mask)
-
-    return split_dir, expected
-
-
 def _mirrored(tensor: torch.Tensor) -> torch.Tensor:
     """Return a horizontal mirror of a tensor."""
     return torch.flip(tensor, dims=[-1])
 
 
-def test_len(tmp_path):
+def test_len(make_cache, tmp_path):
     """Assert dataset has correct len"""
     stems = ["image_a", "image_b", "image_c"]
-    split_dir, _ = _make_cache(tmp_path, stems)
+    split_dir, _ = make_cache(tmp_path, stems)
 
     ds = LarsDataset(stems, split_dir, train=False)
 
     assert len(ds) == len(stems)
 
 
-def test_stem_and_order(tmp_path):
+def test_stem_and_order(make_cache, tmp_path):
     """Assert stems retain order"""
     stems = ["image_c", "image_a", "image_b"]
-    split_dir, _ = _make_cache(tmp_path, stems)
+    split_dir, _ = make_cache(tmp_path, stems)
 
     ds = LarsDataset(stems, split_dir, train=False)
 
@@ -78,10 +35,10 @@ def test_stem_and_order(tmp_path):
         assert ds[i]["stem"] == stem
 
 
-def test_image_shape_dtype(tmp_path):
+def test_image_shape_dtype(make_cache, tmp_path):
     """Assert images are CHW float32"""
     stems = ["image_a"]
-    split_dir, _ = _make_cache(tmp_path, stems)
+    split_dir, _ = make_cache(tmp_path, stems)
 
     ds = LarsDataset(stems, split_dir, train=False)
     image = ds[0]["image"]
@@ -90,10 +47,10 @@ def test_image_shape_dtype(tmp_path):
     assert image.dtype == torch.float32
 
 
-def test_mask_shape_dtype(tmp_path):
+def test_mask_shape_dtype(make_cache, tmp_path):
     """Assert masks are HW int64"""
     stems = ["image_a"]
-    split_dir, _ = _make_cache(tmp_path, stems)
+    split_dir, _ = make_cache(tmp_path, stems)
 
     ds = LarsDataset(stems, split_dir, train=False)
     mask = ds[0]["mask"]
@@ -102,10 +59,10 @@ def test_mask_shape_dtype(tmp_path):
     assert mask.dtype == torch.int64
 
 
-def test_mask_values_exact(tmp_path):
+def test_mask_values_exact(make_cache, tmp_path):
     """Assert mask values are unchanged when train is false."""
     stems = ["image_a"]
-    split_dir, expected = _make_cache(tmp_path, stems)
+    split_dir, expected = make_cache(tmp_path, stems)
 
     ds = LarsDataset(stems, split_dir, train=False)
     actual = ds[0]["mask"]
@@ -117,10 +74,10 @@ def test_mask_values_exact(tmp_path):
     assert 255 in actual
 
 
-def test_image_matches_normalize(tmp_path):
+def test_image_matches_normalize(make_cache, tmp_path):
     """Assert image is normalized correctly when train is false."""
     stems = ["image_a"]
-    split_dir, expected = _make_cache(tmp_path, stems)
+    split_dir, expected = make_cache(tmp_path, stems)
 
     ds = LarsDataset(stems, split_dir, train=False)
     actual = ds[0]["image"]
@@ -131,10 +88,10 @@ def test_image_matches_normalize(tmp_path):
     assert torch.allclose(actual, expected_image)
 
 
-def test_eval_deterministic(tmp_path):
+def test_eval_deterministic(make_cache, tmp_path):
     """Assert tune/val scores are deterministic"""
     stems = ["image_a"]
-    split_dir, _ = _make_cache(tmp_path, stems)
+    split_dir, _ = make_cache(tmp_path, stems)
 
     ds = LarsDataset(stems, split_dir, train=False)
 
@@ -146,11 +103,11 @@ def test_eval_deterministic(tmp_path):
     assert first["stem"] == second["stem"]
 
 
-def test_train_flips_both_ways(tmp_path):
+def test_train_flips_both_ways(make_cache, tmp_path):
     """Assert mask and original both occur
     2 in a million chance a random seed produces one outcome"""
     stems = ["image_a"]
-    split_dir, _ = _make_cache(tmp_path, stems)
+    split_dir, _ = make_cache(tmp_path, stems)
 
     train_ds = LarsDataset(stems, split_dir, train=True)
     eval_ds = LarsDataset(stems, split_dir, train=False)
@@ -175,10 +132,10 @@ def test_train_flips_both_ways(tmp_path):
     assert observed == {"original", "mirrored"}
 
 
-def test_flip_keeps_pair_aligned(tmp_path):
+def test_flip_keeps_pair_aligned(make_cache, tmp_path):
     """Assert flips occur for both in image/mask pair"""
     stems = ["image_a"]
-    split_dir, _ = _make_cache(tmp_path, stems)
+    split_dir, _ = make_cache(tmp_path, stems)
 
     train_ds = LarsDataset(stems, split_dir, train=True)
     eval_ds = LarsDataset(stems, split_dir, train=False)
@@ -205,10 +162,10 @@ def test_flip_keeps_pair_aligned(tmp_path):
         assert is_original or is_mirrored, "Image and mask received different flip transformations."
 
 
-def test_train_seeded_reproducible(tmp_path):
+def test_train_seeded_reproducible(make_cache, tmp_path):
     """Assert outcomes reproducible on same seed"""
     stems = ["image_a"]
-    split_dir, _ = _make_cache(tmp_path, stems)
+    split_dir, _ = make_cache(tmp_path, stems)
 
     ds = LarsDataset(stems, split_dir, train=True)
     eval_ds = LarsDataset(stems, split_dir, train=False)
@@ -240,10 +197,10 @@ def test_train_seeded_reproducible(tmp_path):
 
 
 @pytest.mark.parametrize("missing", ["image", "mask"])
-def test_missing_file_raises(tmp_path, missing):
+def test_missing_file_raises(make_cache, tmp_path, missing):
     """Assert FileNotFoundError raises at construction"""
     stems = ["image_a"]
-    split_dir, _ = _make_cache(tmp_path, stems)
+    split_dir, _ = make_cache(tmp_path, stems)
 
     missing_dir = split_dir / ("images" if missing == "image" else "masks")
 
@@ -253,10 +210,10 @@ def test_missing_file_raises(tmp_path, missing):
         LarsDataset(stems, split_dir, train=False)
 
 
-def test_dataloader_batches(tmp_path):
+def test_dataloader_batches(make_cache, tmp_path):
     """Assert image, mask, stem correct shape/type"""
     stems = ["image_a", "image_b"]
-    split_dir, _ = _make_cache(tmp_path, stems)
+    split_dir, _ = make_cache(tmp_path, stems)
 
     ds = LarsDataset(stems, split_dir, train=False)
     loader = DataLoader(ds, batch_size=2)

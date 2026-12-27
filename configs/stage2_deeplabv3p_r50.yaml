@@ -1,0 +1,48 @@
+# Stage 2 baseline: DeepLabV3+ (ResNet-50, ImageNet weights), cross-entropy
+# Hyperparameters below are starting defaults (any change is decided on TUNE, never val)
+
+run_name: stage2_deeplabv3p_r50_seed42
+seed: 42
+device: auto                          # auto (MPS if available, else CPU) | mps | cpu   (tests force cpu)
+data_config: configs/data.yaml        # data_root, cache.root, split.out_dir, mask values
+
+data:
+  train_stems: configs/splits/train_stems.txt   # read from <cache.root>/train
+  tune_stems: configs/splits/tune_stems.txt     # read from <cache.root>/train (tune lives in the official train split)
+  num_workers: 4          # part of the run's identity; changing it changes which flip draws each sample gets
+  batch_size: 8
+  drop_last: true         # a final batch of 1 crashes BatchNorm in the ASPP pooling branch (see tests/test_models.py)
+
+model:
+  arch: deeplabv3plus
+  encoder: resnet50
+  encoder_weights: imagenet
+  num_classes: 3
+
+loss:
+  name: cross_entropy
+  ignore_index: 255
+
+optim:
+  name: adamw
+  lr: 1.0e-4
+  weight_decay: 1.0e-4
+
+schedule:
+  name: poly              # lr = base_lr * (1 - step / total_steps) ** power, stepped every batch (DeepLab convention)
+  power: 0.9
+
+train:
+  epochs: 40
+  amp: true               # torch.autocast("mps", float16) + GradScaler; set false if losses go NaN
+  log_every: 50           # batches between train-loss log lines
+
+selection:
+  # Checkpoint selection uses TUNE only. Scored on the 384x768 cache (cheap proxy);
+  # final reporting on val happens once, in eval.py, at original resolution.
+  metric: miou
+  eval_every: 1           # epochs
+
+output:
+  checkpoint_dir: checkpoints   # <checkpoint_dir>/<run_name>/{best.pt, last.pt}  (gitignored)
+  log_dir: runs                 # <log_dir>/<run_name>/ TensorBoard events + config copy + history.csv (gitignored)

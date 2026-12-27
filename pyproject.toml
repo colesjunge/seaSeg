@@ -63,3 +63,9 @@ src = ["src", "tests", "scripts"]
 [tool.ruff.lint]
 # E/F: errors, I: import sorting, B: likely bugs, UP: modern syntax, NPY: numpy pitfalls
 select = ["E", "F", "I", "B", "UP", "NPY"]
+
+[tool.ruff.lint.per-file-ignores]
+# Entry points set PYTORCH_ENABLE_MPS_FALLBACK before `import torch`, so their imports follow code (E402)
+"src/seaseg/train.py" = ["E402"]
+"src/seaseg/eval.py" = ["E402"]
+"src/seaseg/export.py" = ["E402"]
