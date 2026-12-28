@@ -423,3 +423,90 @@ def test_eval_every_skips_epochs(tmp_path, make_cache):
 
     best_checkpoint = _load_checkpoint(checkpoint_dir / "best.pt")
     assert best_checkpoint["epoch"] == 2
+
+
+def test_seed_override(tmp_path, make_cache):
+    """Assert --seed overrides the config and changes training history"""
+    config_path = _write_configs(tmp_path, make_cache)
+
+    # Baseline run with seed 42
+    rc_42 = main(
+        [
+            "--config",
+            str(config_path),
+            "--seed",
+            "42",
+            "--run-name",
+            "seed_42",
+        ]
+    )
+
+    # Second run with seed 7
+    rc_7 = main(
+        [
+            "--config",
+            str(config_path),
+            "--seed",
+            "7",
+            "--run-name",
+            "seed_7",
+        ]
+    )
+
+    assert rc_42 == 0
+    assert rc_7 == 0
+
+    # Verify the effective seed was saved.
+    config_7 = yaml.safe_load((tmp_path / "runs" / "seed_7" / "config_used.yaml").read_text())
+
+    assert config_7["seed"] == 7
+
+    # Compare training histories.
+    history_42 = _read_history(tmp_path / "runs" / "seed_42" / "history.csv")
+    history_7 = _read_history(tmp_path / "runs" / "seed_7" / "history.csv")
+
+    losses_42 = [float(row["train_loss"]) for row in history_42]
+    losses_7 = [float(row["train_loss"]) for row in history_7]
+
+    assert losses_42 != losses_7
+
+
+@pytest.mark.parametrize("seed", [-1, 2**32])
+def test_bad_seed_rejected(tmp_path, make_cache, seed):
+    """Assert seeds outside NumPy's valid range are rejected"""
+    config_path = _write_configs(tmp_path, make_cache)
+
+    with pytest.raises(SystemExit) as exc_info:
+        main(
+            [
+                "--config",
+                str(config_path),
+                "--seed",
+                str(seed),
+                "--run-name",
+                "invalid_seed",
+            ]
+        )
+
+    assert exc_info.value.code == 2
+    assert not (tmp_path / "runs").exists()
+    assert not (tmp_path / "checkpoints").exists()
+
+
+def test_seed_requires_run_name(tmp_path, make_cache):
+    """Assert --seed without --run-name is rejected"""
+    config_path = _write_configs(tmp_path, make_cache)
+
+    with pytest.raises(SystemExit) as exc_info:
+        main(
+            [
+                "--config",
+                str(config_path),
+                "--seed",
+                "43",
+            ]
+        )
+
+    assert exc_info.value.code == 2
+    assert not (tmp_path / "runs").exists()
+    assert not (tmp_path / "checkpoints").exists()

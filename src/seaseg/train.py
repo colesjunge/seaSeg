@@ -332,6 +332,12 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Optional override for experiment run name",
     )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="Override the random seed",
+    )
 
     args = parser.parse_args(argv)
 
@@ -349,6 +355,15 @@ def main(argv: list[str] | None = None) -> int:
             parser.error("--run-name cannot be empty")
 
         cfg["run_name"] = args.run_name
+
+    if args.seed is not None and args.run_name is None:
+        parser.error("--seed requires --run-name")
+
+    if args.seed is not None:
+        cfg["seed"] = args.seed
+
+    if not 0 <= cfg["seed"] <= 2**32 - 1:
+        parser.error("seed must be in [0, 2**32 - 1]")
 
     run_name = cfg["run_name"]
     epochs = cfg["train"]["epochs"]
