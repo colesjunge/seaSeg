@@ -1,0 +1,92 @@
+{
+  "split": "val",
+  "checkpoint": "checkpoints/stage2_deeplabv3p_r50_seed42/best.pt",
+  "run_name": "stage2_deeplabv3p_r50_seed42",
+  "epoch": 38,
+  "timestamp_utc": "2026-12-29T06:53:26+00:00",
+  "device": "mps",
+  "train_provenance": {
+    "commit": "d740168ccfff6bb9509ef124730941842837af41",
+    "dirty": false
+  },
+  "eval_provenance": {
+    "commit": "fb22193f73443a503b9e5f1bf063c4457369ca3d",
+    "dirty": false
+  },
+  "train_torch_version": "2.15.0",
+  "eval_torch_version": "2.15.0",
+  "scoring": "Original resolution, pooled counts, argmax at 384x768 followed by Pillow NEAREST upsampling, fp32.",
+  "tune_metrics_at_selection": {
+    "train_loss": 0.011883602923092743,
+    "tune_miou": 0.9509662304061727,
+    "tune_iou_obstacle": 0.9195695773447433,
+    "tune_iou_water": 0.9565908184832118,
+    "tune_iou_sky": 0.9767382953905629
+  },
+  "by_sequence": {
+    "miou": {
+      "estimate": 0.9695147399402361,
+      "ci_low": 0.9635288267929607,
+      "ci_high": 0.9751033950836088,
+      "n_nan": 0
+    },
+    "iou": {
+      "obstacle": {
+        "estimate": 0.9458151850893136,
+        "ci_low": 0.9346648244592601,
+        "ci_high": 0.9557509672418252,
+        "n_nan": 0
+      },
+      "water": {
+        "estimate": 0.9812632862908413,
+        "ci_low": 0.9760538575386399,
+        "ci_high": 0.9861986441876777,
+        "n_nan": 0
+      },
+      "sky": {
+        "estimate": 0.9814657484405535,
+        "ci_low": 0.9744372931554259,
+        "ci_high": 0.9868431025838634,
+        "n_nan": 0
+      }
+    },
+    "n_images": 198,
+    "n_clusters": 77,
+    "n_boot": 2000,
+    "seed": 42,
+    "alpha": 0.05
+  },
+  "by_video": {
+    "miou": {
+      "estimate": 0.9695147399402361,
+      "ci_low": 0.9630865814699809,
+      "ci_high": 0.9749612066385998,
+      "n_nan": 0
+    },
+    "iou": {
+      "obstacle": {
+        "estimate": 0.9458151850893136,
+        "ci_low": 0.9335153837709879,
+        "ci_high": 0.9555235856734329,
+        "n_nan": 0
+      },
+      "water": {
+        "estimate": 0.9812632862908413,
+        "ci_low": 0.975261359823489,
+        "ci_high": 0.9859548591661809,
+        "n_nan": 0
+      },
+      "sky": {
+        "estimate": 0.9814657484405535,
+        "ci_low": 0.9738056843807162,
+        "ci_high": 0.9866052171477324,
+        "n_nan": 0
+      }
+    },
+    "n_images": 198,
+    "n_clusters": 68,
+    "n_boot": 2000,
+    "seed": 42,
+    "alpha": 0.05
+  }
+}
