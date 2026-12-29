@@ -635,3 +635,16 @@ def test_main_val_refuses_mismatched_log_header(tmp_path, trained_checkpoint, mo
     assert val_log.read_bytes() == original
     assert not out_path.exists()
     assert not (tmp_path / "local" / "summary.npz").exists()
+
+
+def test_append_val_log_uses_lf_line_endings(tmp_path):
+    """Assert val_log uses lf line endings"""
+    path = tmp_path / "val_log.csv"
+
+    eval_module.append_val_log(path, _val_row())
+    eval_module.append_val_log(path, _val_row())
+
+    contents = path.read_bytes()
+
+    assert b"\r\n" not in contents
+    assert contents.endswith(b"\n")

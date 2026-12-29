@@ -339,7 +339,11 @@ def append_val_log(log_path: Path, row: dict[str, Any]) -> None:
 
     # Append the row
     with log_path.open("a", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer = csv.DictWriter(
+            f,
+            fieldnames=fieldnames,
+            lineterminator="\n",
+        )
 
         if is_new:
             writer.writeheader()
