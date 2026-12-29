@@ -10,106 +10,6 @@ from seaseg.models.build import build_model
 from seaseg.train import main
 
 
-def _write_configs(tmp_path, make_cache, **overrides) -> Path:
-    """Create a complete temporary experiment and return its config path"""
-    train_stems = ["train_a", "train_b", "train_c", "train_d"]
-    tune_stems = ["tune_a", "tune_b"]
-    all_stems = train_stems + tune_stems
-
-    # Both train and tune caches live under cache/train.
-    make_cache(
-        tmp_path / "cache" / "train",
-        all_stems,
-        size=(64, 128),
-    )
-
-    train_stems_path = tmp_path / "train_stems.txt"
-    tune_stems_path = tmp_path / "tune_stems.txt"
-
-    train_stems_path.write_text("\n".join(train_stems) + "\n")
-    tune_stems_path.write_text("\n".join(tune_stems) + "\n")
-
-    data_config = {
-        "cache": {
-            "root": str(tmp_path / "cache"),
-        },
-        "lars": {
-            "mask_values": {
-                "obstacle": 0,
-                "water": 1,
-                "sky": 2,
-                "ignore": 255,
-            },
-        },
-    }
-
-    data_config_path = tmp_path / "data.yaml"
-    data_config_path.write_text(yaml.safe_dump(data_config))
-
-    config = {
-        "run_name": "test_run",
-        "seed": 0,
-        "device": "cpu",
-        "data_config": str(data_config_path),
-        "data": {
-            "train_stems": str(train_stems_path),
-            "tune_stems": str(tune_stems_path),
-            "num_workers": 0,
-            "batch_size": 2,
-            "drop_last": True,
-        },
-        "model": {
-            "arch": "deeplabv3plus",
-            "encoder": "resnet50",
-            "encoder_weights": None,
-            "num_classes": 3,
-        },
-        "loss": {
-            "name": "cross_entropy",
-            "ignore_index": 255,
-        },
-        "optim": {
-            "name": "adamw",
-            "lr": 1.0e-4,
-            "weight_decay": 1.0e-4,
-        },
-        "schedule": {
-            "name": "poly",
-            "power": 0.9,
-        },
-        "train": {
-            "epochs": 2,
-            "amp": False,
-            "log_every": 1,
-        },
-        "selection": {
-            "metric": "miou",
-            "eval_every": 1,
-        },
-        "output": {
-            "checkpoint_dir": str(tmp_path / "checkpoints"),
-            "log_dir": str(tmp_path / "runs"),
-        },
-    }
-
-    # Flat override names map to their corresponding config locations
-    override_paths = {
-        "eval_every": ("selection", "eval_every"),
-    }
-
-    for key, value in overrides.items():
-        if key in override_paths:
-            section, config_key = override_paths[key]
-            config[section][config_key] = value
-        else:
-            raise ValueError(f"Unsupported config override: {key}")
-
-    config_path = tmp_path / "experiment.yaml"
-    config_path.write_text(yaml.safe_dump(config))
-
-    return config_path
-
-
 def _read_history(path: Path) -> list[dict[str, str]]:
     """Read a training history CSV into dictionaries"""
     with path.open(newline="") as file:
@@ -122,10 +22,10 @@ def _load_checkpoint(path: Path) -> dict:
 
 
 @pytest.fixture(scope="module")
-def trained_run(tmp_path_factory, make_cache):
-    """Run one two-epoch experiment for the shared output tests"""
+def trained_run(tmp_path_factory, write_configs):
+    """Run one two-epoch experiment for the shared output tests."""
     tmp_path = tmp_path_factory.mktemp("training")
-    config_path = _write_configs(tmp_path, make_cache)
+    config_path = write_configs(tmp_path)
 
     rc = main(["--config", str(config_path)])
 
@@ -268,9 +168,9 @@ def test_best_is_argmax_of_tune_miou(trained_run):
     assert best_checkpoint["epoch"] == expected_epoch
 
 
-def test_refuses_to_overwrite(tmp_path, make_cache):
+def test_refuses_to_overwrite(tmp_path, write_configs):
     """Assert existing checkpoints and logs prevent run reuse"""
-    config_path = _write_configs(tmp_path, make_cache)
+    config_path = write_configs(tmp_path)
 
     rc = main(["--config", str(config_path)])
     assert rc == 0
@@ -301,9 +201,9 @@ def test_refuses_to_overwrite(tmp_path, make_cache):
     assert history_path.read_bytes() == original_history
 
 
-def test_epochs_override(tmp_path, make_cache):
+def test_epochs_override(tmp_path, write_configs):
     """Assert command-line overrides are saved and used"""
-    config_path = _write_configs(tmp_path, make_cache)
+    config_path = write_configs(tmp_path)
 
     rc = main(
         [
@@ -336,9 +236,9 @@ def test_epochs_override(tmp_path, make_cache):
     assert not (tmp_path / "runs" / "test_run").exists()
 
 
-def test_bad_epochs_rejected(tmp_path, make_cache):
+def test_bad_epochs_rejected(tmp_path, write_configs):
     """Assert zero epochs are rejected before output directories are made"""
-    config_path = _write_configs(tmp_path, make_cache)
+    config_path = write_configs(tmp_path)
 
     with pytest.raises(SystemExit) as exc_info:
         main(
@@ -354,9 +254,9 @@ def test_bad_epochs_rejected(tmp_path, make_cache):
     assert not (tmp_path / "runs").exists()
 
 
-def test_deterministic_runs(tmp_path, make_cache):
+def test_deterministic_runs(tmp_path, write_configs):
     """Assert identical seeds produce identical CPU training results"""
-    config_path = _write_configs(tmp_path, make_cache)
+    config_path = write_configs(tmp_path)
 
     rc_a = main(
         [
@@ -401,11 +301,10 @@ def test_deterministic_runs(tmp_path, make_cache):
         assert torch.equal(weights_a[key], weights_b[key]), key
 
 
-def test_eval_every_skips_epochs(tmp_path, make_cache):
+def test_eval_every_skips_epochs(tmp_path, write_configs):
     """Assert skipped evaluation produces NaN and does not save a false best"""
-    config_path = _write_configs(
+    config_path = write_configs(
         tmp_path,
-        make_cache,
         eval_every=2,
     )
 
@@ -425,9 +324,9 @@ def test_eval_every_skips_epochs(tmp_path, make_cache):
     assert best_checkpoint["epoch"] == 2
 
 
-def test_seed_override(tmp_path, make_cache):
+def test_seed_override(tmp_path, write_configs):
     """Assert --seed overrides the config and changes training history"""
-    config_path = _write_configs(tmp_path, make_cache)
+    config_path = write_configs(tmp_path)
 
     # Baseline run with seed 42
     rc_42 = main(
@@ -472,9 +371,9 @@ def test_seed_override(tmp_path, make_cache):
 
 
 @pytest.mark.parametrize("seed", [-1, 2**32])
-def test_bad_seed_rejected(tmp_path, make_cache, seed):
+def test_bad_seed_rejected(tmp_path, write_configs, seed):
     """Assert seeds outside NumPy's valid range are rejected"""
-    config_path = _write_configs(tmp_path, make_cache)
+    config_path = write_configs(tmp_path)
 
     with pytest.raises(SystemExit) as exc_info:
         main(
@@ -493,9 +392,9 @@ def test_bad_seed_rejected(tmp_path, make_cache, seed):
     assert not (tmp_path / "checkpoints").exists()
 
 
-def test_seed_requires_run_name(tmp_path, make_cache):
+def test_seed_requires_run_name(tmp_path, write_configs):
     """Assert --seed without --run-name is rejected"""
-    config_path = _write_configs(tmp_path, make_cache)
+    config_path = write_configs(tmp_path)
 
     with pytest.raises(SystemExit) as exc_info:
         main(
